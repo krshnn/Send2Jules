@@ -35,7 +35,8 @@ suite('GitContextManager Test Suite', () => {
             }
         };
 
-        (vscode.extensions.getExtension as unknown as sinon.SinonStub).withArgs('vscode.git').returns(gitExtensionStub);
+        const getExtensionStub = sandbox.stub(vscode.extensions, 'getExtension');
+        getExtensionStub.withArgs('vscode.git').returns(gitExtensionStub);
 
         gitContextManager = new GitContextManager(outputChannelStub as unknown as vscode.OutputChannel);
     });

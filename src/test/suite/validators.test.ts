@@ -84,5 +84,7 @@ suite('Validators Test Suite', () => {
         assert.throws(() => validateUrl('http://evil.com', ['jules.google.com']), SecurityError);
         assert.throws(() => validateUrl('javascript:alert(1)', ['jules.google.com']), SecurityError);
         assert.throws(() => validateUrl('file:///etc/passwd', ['jules.google.com']), SecurityError);
+        assert.throws(() => validateUrl('https://evil.com/#jules.google.com', ['jules.google.com']), SecurityError);
+        assert.throws(() => validateUrl('https://jules.google.com.evil.com', ['jules.google.com']), SecurityError);
     });
 });

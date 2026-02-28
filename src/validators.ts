@@ -333,11 +333,19 @@ export function validateUrl(url: string, allowedDomains: string[]): void {
 
     // Check if domain is in allowed list
     let isAllowed = false;
-    for (const domain of allowedDomains) {
-        if (url.includes(domain)) {
-            isAllowed = true;
-            break;
+    try {
+        const parsedUrl = new URL(url);
+        const hostname = parsedUrl.hostname.toLowerCase();
+
+        for (const domain of allowedDomains) {
+            // Check for exact match or subdomain match
+            if (hostname === domain || hostname.endsWith('.' + domain)) {
+                isAllowed = true;
+                break;
+            }
         }
+    } catch (e) {
+        throw new ValidationError('Invalid URL format', 'url', url);
     }
 
     if (!isAllowed) {

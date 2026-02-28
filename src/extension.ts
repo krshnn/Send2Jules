@@ -103,7 +103,7 @@ export async function activate(context: vscode.ExtensionContext) {
             if (selection === MESSAGES.LEARN_MORE) {
                 // SECURITY: Validate URL before opening
                 try {
-                    validateUrl(URLS.ANTIGRAVITY_INFO, ['deepmind.google']);
+                    validateUrl(URLS.ANTIGRAVITY_INFO, URLS.DOMAINS);
                     vscode.env.openExternal(vscode.Uri.parse(URLS.ANTIGRAVITY_INFO));
                 } catch (error) {
                     outputChannel.appendLine(`[SECURITY] URL validation failed: ${error}`);
@@ -116,6 +116,54 @@ export async function activate(context: vscode.ExtensionContext) {
     }
 
     outputChannel.appendLine("[SUCCESS] Running in Antigravity IDE. Proceeding with activation...");
+
+    /**
+     * Helper to handle and display errors consistently across commands.
+     */
+    const handleBridgeError = async (error: any) => {
+        outputChannel.appendLine(`Error: ${error.message}`);
+        if (error.stack) outputChannel.appendLine(error.stack);
+
+        if (error instanceof ProjectNotInitializedError) {
+            const selection = await vscode.window.showErrorMessage(
+                MESSAGES.PROJECT_NOT_INITIALIZED(error.owner, error.repo),
+                MESSAGES.CONFIGURE_JULES,
+                MESSAGES.CANCEL
+            );
+            if (selection === MESSAGES.CONFIGURE_JULES) {
+                try {
+                    validateUrl(URLS.JULES_SETTINGS, URLS.DOMAINS);
+                    vscode.env.openExternal(vscode.Uri.parse(URLS.JULES_SETTINGS));
+                } catch (urlError) {
+                    outputChannel.appendLine(`[SECURITY] URL validation failed: ${urlError}`);
+                }
+            }
+        } else if (error instanceof ValidationError) {
+            vscode.window.showErrorMessage(
+                `Validation Error: ${error.message}${error.field ? ` (${error.field})` : ''}`
+            );
+        } else if (error instanceof ApiError) {
+            vscode.window.showErrorMessage(
+                `Jules API Error: ${error.message}`
+            );
+        } else if (error instanceof ConfigurationError) {
+            const selection = await vscode.window.showErrorMessage(
+                error.message,
+                'Set API Key',
+                MESSAGES.CANCEL
+            );
+            if (selection === 'Set API Key') {
+                await vscode.commands.executeCommand('julesBridge.setApiKey');
+            }
+        } else if (error instanceof SecurityError) {
+            vscode.window.showErrorMessage(
+                `Security Error: ${error.message}`
+            );
+            outputChannel.appendLine(`[SECURITY] ${error.violationType}: ${error.message}`);
+        } else {
+            vscode.window.showErrorMessage(MESSAGES.HANDOFF_FAILED(error.message));
+        }
+    };
 
     const secrets = new SecretsManager(context);
     const gitManager = new GitContextManager(outputChannel);
@@ -291,49 +339,7 @@ export async function activate(context: vscode.ExtensionContext) {
             updateStatusBar('pending');
 
         } catch (error: any) {
-            outputChannel.appendLine(`Error: ${error.message}`);
-            if (error.stack) outputChannel.appendLine(error.stack);
-
-            // Handle specific error types with actionable messages
-            if (error instanceof ProjectNotInitializedError) {
-                const selection = await vscode.window.showErrorMessage(
-                    MESSAGES.PROJECT_NOT_INITIALIZED(error.owner, error.repo),
-                    MESSAGES.CONFIGURE_JULES,
-                    MESSAGES.CANCEL
-                );
-                if (selection === MESSAGES.CONFIGURE_JULES) {
-                    try {
-                        validateUrl(URLS.JULES_SETTINGS, ['jules.google.com']);
-                        vscode.env.openExternal(vscode.Uri.parse(URLS.JULES_SETTINGS));
-                    } catch (urlError) {
-                        outputChannel.appendLine(`[SECURITY] URL validation failed: ${urlError}`);
-                    }
-                }
-            } else if (error instanceof ValidationError) {
-                vscode.window.showErrorMessage(
-                    `Validation Error: ${error.message}${error.field ? ` (${error.field})` : ''}`
-                );
-            } else if (error instanceof ApiError) {
-                vscode.window.showErrorMessage(
-                    `Jules API Error: ${error.message}`
-                );
-            } else if (error instanceof ConfigurationError) {
-                const selection = await vscode.window.showErrorMessage(
-                    error.message,
-                    'Set API Key',
-                    MESSAGES.CANCEL
-                );
-                if (selection === 'Set API Key') {
-                    await vscode.commands.executeCommand('julesBridge.setApiKey');
-                }
-            } else if (error instanceof SecurityError) {
-                vscode.window.showErrorMessage(
-                    `Security Error: ${error.message}`
-                );
-                outputChannel.appendLine(`[SECURITY] ${error.violationType}: ${error.message}`);
-            } else {
-                vscode.window.showErrorMessage(MESSAGES.HANDOFF_FAILED(error.message));
-            }
+            await handleBridgeError(error);
         } finally {
             // Only reset if we didn't successfully open the prompt (which sets it to pending)
             if (!pendingSessionContext) {
@@ -382,7 +388,7 @@ export async function activate(context: vscode.ExtensionContext) {
                     // SECURITY: Validate session ID before embedding in URL
                     try {
                         const sessionUrl = URLS.JULES_SESSION(session.id);
-                        validateUrl(sessionUrl, ['jules.google.com']);
+                        validateUrl(sessionUrl, URLS.DOMAINS);
                         vscode.env.openExternal(vscode.Uri.parse(sessionUrl));
                     } catch (error) {
                         outputChannel.appendLine(`[SECURITY] Invalid session URL: ${error}`);
@@ -410,50 +416,7 @@ export async function activate(context: vscode.ExtensionContext) {
             pendingSessionContext = undefined;
 
         } catch (error: any) {
-            // Error handling: Log details and provide user-friendly messages
-            outputChannel.appendLine(`Error: ${error.message}`);
-            if (error.stack) outputChannel.appendLine(error.stack);
-
-            // Handle specific error types with actionable messages
-            if (error instanceof ProjectNotInitializedError) {
-                const selection = await vscode.window.showErrorMessage(
-                    MESSAGES.PROJECT_NOT_INITIALIZED(error.owner, error.repo),
-                    MESSAGES.CONFIGURE_JULES,
-                    MESSAGES.CANCEL
-                );
-                if (selection === MESSAGES.CONFIGURE_JULES) {
-                    try {
-                        validateUrl(URLS.JULES_SETTINGS, ['jules.google.com']);
-                        vscode.env.openExternal(vscode.Uri.parse(URLS.JULES_SETTINGS));
-                    } catch (urlError) {
-                        outputChannel.appendLine(`[SECURITY] URL validation failed: ${urlError}`);
-                    }
-                }
-            } else if (error instanceof ValidationError) {
-                vscode.window.showErrorMessage(
-                    `Validation Error: ${error.message}${error.field ? ` (${error.field})` : ''}`
-                );
-            } else if (error instanceof ApiError) {
-                vscode.window.showErrorMessage(
-                    `Jules API Error: ${error.message}`
-                );
-            } else if (error instanceof ConfigurationError) {
-                const selection = await vscode.window.showErrorMessage(
-                    error.message,
-                    'Set API Key',
-                    MESSAGES.CANCEL
-                );
-                if (selection === 'Set API Key') {
-                    await vscode.commands.executeCommand('julesBridge.setApiKey');
-                }
-            } else if (error instanceof SecurityError) {
-                vscode.window.showErrorMessage(
-                    `Security Error: ${error.message}`
-                );
-                outputChannel.appendLine(`[SECURITY] ${error.violationType}: ${error.message}`);
-            } else {
-                vscode.window.showErrorMessage(MESSAGES.HANDOFF_FAILED(error.message));
-            }
+            await handleBridgeError(error);
         } finally {
             updateStatusBar('default');
         }
