@@ -126,6 +126,9 @@ export const URLS = {
 
     /** Jules repository settings URL */
     JULES_SETTINGS: 'https://jules.google.com/settings/repositories',
+
+    /** Allowed domains for external URLs */
+    DOMAINS: ['deepmind.google', 'jules.google.com'],
 };
 
 /**

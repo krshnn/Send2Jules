@@ -149,10 +149,10 @@ export class PromptGenerator {
             // PERFORMANCE: Read only first 1KB to find the title
             const fileHandle = await fs.open(filePath, 'r');
             const buffer = Buffer.alloc(CODE_ANALYSIS.TITLE_READ_SIZE);
-            await fileHandle.read(buffer, 0, CODE_ANALYSIS.TITLE_READ_SIZE, 0);
+            const { bytesRead } = await fileHandle.read(buffer, 0, CODE_ANALYSIS.TITLE_READ_SIZE, 0);
             await fileHandle.close();
 
-            const content = buffer.toString('utf-8');
+            const content = buffer.toString('utf-8', 0, bytesRead);
             const lines = content.split('\n');
 
             for (const line of lines) {
