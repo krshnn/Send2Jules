@@ -9,6 +9,8 @@ suite('PromptGenerator Test Suite', () => {
     let outputChannelStub: sinon.SinonStubbedInstance<vscode.OutputChannel>;
     let promptGenerator: PromptGenerator;
 
+    let getDiagnosticsStub: sinon.SinonStub;
+
     setup(() => {
         sandbox = sinon.createSandbox();
         outputChannelStub = {
@@ -24,16 +26,17 @@ suite('PromptGenerator Test Suite', () => {
         promptGenerator = new PromptGenerator(outputChannelStub as unknown as vscode.OutputChannel);
 
         // Mock vscode.languages.getDiagnostics
-        sandbox.stub(vscode.languages, 'getDiagnostics').returns([]);
+        getDiagnosticsStub = sandbox.stub().returns([]);
+        sandbox.replace(vscode.languages, 'getDiagnostics', getDiagnosticsStub);
 
         // Mock vscode.workspace.openTextDocument
-        sandbox.stub(vscode.workspace, 'openTextDocument').resolves({
+        sandbox.replace(vscode.workspace, 'openTextDocument', sandbox.stub().resolves({
             getText: () => 'file content',
             uri: vscode.Uri.file('/path/to/file.ts')
-        } as unknown as vscode.TextDocument);
+        } as unknown as vscode.TextDocument));
 
         // Mock vscode.commands.executeCommand
-        sandbox.stub(vscode.commands, 'executeCommand').resolves([]);
+        sandbox.replace(vscode.commands, 'executeCommand', sandbox.stub().resolves([]));
     });
 
     teardown(() => {
@@ -70,12 +73,12 @@ suite('PromptGenerator Test Suite', () => {
 
         // Mock Diagnostics
         const diagnostic = new vscode.Diagnostic(
-            new vscode.Range(0, 0, 0, 10),
+            new vscode.Range(new vscode.Position(0, 0), new vscode.Position(0, 10)),
             'Error message',
             vscode.DiagnosticSeverity.Error
         );
         const uri = vscode.Uri.file('/path/to/error.ts');
-        (vscode.languages.getDiagnostics as sinon.SinonStub).returns([[uri, [diagnostic]]]);
+        getDiagnosticsStub.returns([[uri, [diagnostic]]]);
 
         const prompt = await promptGenerator.generatePrompt(repo);
         assert.ok(prompt.includes('<active_errors>'));
