@@ -47,9 +47,13 @@ export interface DiffSummary {
  */
 export class PromptGenerator {
     private outputChannel: vscode.OutputChannel;
+    private readonly brainPathWithSep: string;
+    private readonly artifactSuffixes: string[];
 
     constructor(outputChannel: vscode.OutputChannel) {
         this.outputChannel = outputChannel;
+        this.brainPathWithSep = path.sep + path.join(...PATHS.BRAIN_PATH_SEGMENTS) + path.sep;
+        this.artifactSuffixes = PATHS.ARTIFACTS.map(artifact => path.sep + artifact);
     }
 
     /**
@@ -264,11 +268,10 @@ export class PromptGenerator {
      */
     private isArtifactFile(uri: vscode.Uri): boolean {
         const filePath = uri.fsPath;
-        const isArtifact = (
-            filePath.includes(path.sep + path.join(...PATHS.BRAIN_PATH_SEGMENTS) + path.sep) &&
-            PATHS.ARTIFACTS.some(artifact => filePath.endsWith(path.sep + artifact))
+        return (
+            filePath.includes(this.brainPathWithSep) &&
+            this.artifactSuffixes.some(suffix => filePath.endsWith(suffix))
         );
-        return isArtifact;
     }
 
     /**
