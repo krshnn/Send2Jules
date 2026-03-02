@@ -284,7 +284,9 @@ export function validatePathInBrainDirectory(filePath: string, brainDir: string)
     const resolvedPath = path.resolve(filePath);
     const resolvedBrainDir = path.resolve(brainDir);
 
-    if (!resolvedPath.startsWith(resolvedBrainDir)) {
+    const relative = path.relative(resolvedBrainDir, resolvedPath);
+
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
         throw new SecurityError(
             'Path traversal attempt detected: file path is outside the allowed directory',
             'path_traversal'

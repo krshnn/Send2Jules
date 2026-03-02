@@ -5,7 +5,8 @@ import {
     validatePrompt,
     validateApiKey,
     validateSessionResponse,
-    validateUrl
+    validateUrl,
+    validatePathInBrainDirectory
 } from '../../validators';
 import { ValidationError, SecurityError } from '../../errors';
 
@@ -84,5 +85,25 @@ suite('Validators Test Suite', () => {
         assert.throws(() => validateUrl('http://evil.com', ['jules.google.com']), SecurityError);
         assert.throws(() => validateUrl('javascript:alert(1)', ['jules.google.com']), SecurityError);
         assert.throws(() => validateUrl('file:///etc/passwd', ['jules.google.com']), SecurityError);
+    });
+
+    test('validatePathInBrainDirectory - valid inputs', () => {
+        const brainDir = '/home/user/.gemini/antigravity/brain';
+        validatePathInBrainDirectory('/home/user/.gemini/antigravity/brain/task.md', brainDir);
+        validatePathInBrainDirectory('/home/user/.gemini/antigravity/brain/subdir/file.txt', brainDir);
+        validatePathInBrainDirectory(brainDir, brainDir);
+    });
+
+    test('validatePathInBrainDirectory - invalid inputs', () => {
+        const brainDir = '/home/user/.gemini/antigravity/brain';
+        assert.throws(() => validatePathInBrainDirectory('/etc/passwd', brainDir), SecurityError);
+        assert.throws(() => validatePathInBrainDirectory('/home/user/.gemini/antigravity/other', brainDir), SecurityError);
+        assert.throws(() => validatePathInBrainDirectory('/home/user/.gemini/antigravity/brain/../other', brainDir), SecurityError);
+    });
+
+    test('validatePathInBrainDirectory - partial match vulnerability', () => {
+        const brainDir = '/home/user/brain';
+        // This should throw if implemented correctly, as 'brainiac' is not 'brain'
+        assert.throws(() => validatePathInBrainDirectory('/home/user/brainiac/file.txt', brainDir), SecurityError);
     });
 });
