@@ -83,8 +83,7 @@ export class GitContextManager {
      * ```typescript
      * const details = await gitManager.getRepositoryDetails();
      * if (details) {
-     *   console.log(`${details.owner}/${details.name} on ${details.branch}`);
-     *   console.log(`Dirty: ${details.isDirty}`);
+     *   // Use details.owner, details.name, details.branch, and details.isDirty
      * }
      * ```
      */
