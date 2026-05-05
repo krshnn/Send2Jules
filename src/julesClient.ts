@@ -69,7 +69,7 @@ export class JulesClient {
      *   'main',
      *   'Implement user authentication'
      * );
-     * console.log(`Session created: ${session.id}`);
+     * // Handle session creation (e.g., redirect user to session URL)
      * // Visit: https://jules.google.com/sessions/{session.id}
      * ```
      */

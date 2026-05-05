@@ -74,7 +74,7 @@ export class AntigravityDetector {
      * ```typescript
      * const detector = new AntigravityDetector();
      * if (detector.isAntigravityEnvironment()) {
-     *   console.log("Running in Antigravity!");
+     *   // Extension is running in Antigravity IDE
      * }
      * ```
      */

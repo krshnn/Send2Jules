@@ -66,7 +66,7 @@ export class SecretsManager {
      * ```typescript
      * const key = await secretsManager.promptAndStoreKey();
      * if (key) {
-     *   console.log('API key saved successfully');
+     *   // Key was successfully entered and stored
      * }
      * ```
      */
